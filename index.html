@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Planner UEL — 30 Semanas (Neurocirurgia R1)</title>
+  <!-- PWA Manifest & Android Theme -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Super Planner UEL" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            uel: {
+              navy: '#0f172a',
+              indigo: '#4f46e5',
+              blue: '#2563eb'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Flashcard 3D flip effect */
+    .flip-card { perspective: 1000px; }
+    .flip-card-inner { transition: transform 0.5s; transform-style: preserve-3d; position: relative; }
+    .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+    .flip-front, .flip-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flip-back { transform: rotateY(180deg); position: absolute; inset: 0; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+          <i data-lucide="brain" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+              Super Planner UEL
+            </h1>
+            <span id="saveIndicator" class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+              <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+              <span>Salvo automaticamente</span>
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+            UEL + AMP (Out/2027) • Neurocirurgia (R1) • 30 Semanas • Desempate: Cirurgia Geral &gt; Clínica Médica
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="toggleDarkMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+          <i data-lucide="moon" class="w-3.5 h-3.5 dark:hidden"></i>
+          <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:inline"></i>
+          <span class="hidden sm:inline">Modo Noturno</span>
+        </button>
+        <button onclick="exportBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Backup JSON</span>
+        </button>
+        <button onclick="openTopicModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Novo Tópico</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-[1600px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto border-t border-slate-100 dark:border-slate-800/80">
+      <button data-tab="cronograma" onclick="switchTab('cronograma')" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+        <span>Cronograma Semanal</span>
+      </button>
+      <button data-tab="desempenho" onclick="switchTab('desempenho')" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>Desempenho &amp; Guia</span>
+      </button>
+      <button data-tab="revisao" onclick="switchTab('revisao')" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+        <i data-lucide="repeat" class="w-4 h-4"></i>
+        <span>Revisão Núcleo</span>
+        <span id="badgePendingRev" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">0</span>
+      </button>
+      <button data-tab="flashcards" onclick="switchTab('flashcards')" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span>Flashcards 360</span>
+      </button>
+      <button data-tab="simulados" onclick="switchTab('simulados')" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+        <i data-lucide="file-check-2" class="w-4 h-4"></i>
+        <span>Provas &amp; Simulados</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- ===================== MAIN CONTENT ===================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== TAB 1: CRONOGRAMA SEMANAL ==================== -->
+    <section id="tab-cronograma" class="tab-panel active space-y-4">
+      <!-- Timer de Foco (50m Estudo / 10m Pausa) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <i data-lucide="timer" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="timerTitle" class="text-sm font-extrabold text-slate-900 dark:text-white">Timer de Foco (Estudo 50m)</h2>
+              <span id="timerModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">Bloco Ativo</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Controle diário de blocos de 50 min de foco + 10 min de pausa • Meta: 11h/semana</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="timerDisplay" class="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums mr-1">50:00</span>
+          <button id="btnTimerToggle" onclick="toggleTimer()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span id="btnTimerLabel">Iniciar</span>
+          </button>
+          <button onclick="resetTimer()" title="Reiniciar" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+          <button id="btnTimerSwitch" onclick="switchTimerMode()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Ir p/ Pausa
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Meta Semanal (UEL + AMP)</span>
+            <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+          </div>
+          <p class="text-2xl font-extrabold text-slate-900 dark:text-white">11h / semana</p>
+          <p class="text-[11px] text-slate-500 mt-1">1h/dia Seg-Sex + 3h/dia Sáb-Dom</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Questões da Semana</span>
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <p id="kpiWeekQuestions" class="text-2xl font-extrabold text-slate-900 dark:text-white">0 / 370</p>
+          <p id="kpiWeekTopics" class="text-[11px] text-slate-500 mt-1">0 tópicos programados</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Progresso Geral (Tópicos)</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i>
+          </div>
+          <p id="kpiGeneralProgress" class="text-2xl font-extrabold text-slate-900 dark:text-white">0 / 110</p>
+          <p class="text-[11px] text-slate-500 mt-1">Tópicos concluídos (&ge; 90% acerto)</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Simulado / Prova do FDS</span>
+            <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <p class="text-2xl font-extrabold text-slate-900 dark:text-white">Sábado</p>
+          <p class="text-[11px] text-slate-500 mt-1">Revisão &amp; Questões (Meta &ge; 90%)</p>
+        </div>
+      </div>
+
+      <!-- Revisões do Dia & Atrasadas -->
+      <div id="dueReviewsCard" class="bg-amber-50/80 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-800/70 p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+              <i data-lucide="flame" class="w-4 h-4 text-amber-600"></i>
+              Revisões do Dia &amp; Atrasadas (<span id="dueReviewsCount">0</span>)
+            </h3>
+            <p class="text-[11px] text-amber-700 dark:text-amber-300/80">Revisões pendentes para não perder nenhuma data da curva espaçada (1d / 7d / 30d).</p>
+          </div>
+        </div>
+        <div id="dueReviewsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- JS -->
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1">
+            <button onclick="changeWeek(-1)" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <select id="weekSelector" onchange="renderCronograma()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="1">Semana 1 de 30</option>
+              <option value="2">Semana 2 de 30</option>
+              <option value="TODAS">Todas as Semanas</option>
+            </select>
+            <button onclick="changeWeek(1)" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          </div>
+
+          <select id="filterFoco" onchange="renderCronograma()" class="px-2.5 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <option value="TODOS">Foco: Todos</option>
+            <option value="Essencial">Essencial</option>
+            <option value="Opcional">Opcional</option>
+          </select>
+          <select id="filterAula" onchange="renderCronograma()" class="px-2.5 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <option value="TODOS">Aula: Todas</option>
+            <option value="Aprofundamento">Aprofundamento</option>
+            <option value="DNA">DNA</option>
+            <option value="Flash">Flash</option>
+          </select>
+        </div>
+
+        <button onclick="openTopicModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Tópico
+        </button>
+      </div>
+
+      <!-- Weekly Cards Grid (Seg - Sex) -->
+      <div id="weeklyGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Weekend Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-extrabold text-indigo-700 dark:text-indigo-400">Sábado</span>
+            <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Bloco de Questões &amp; Revisão Espaçada (3h)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Bateria mista de 60–80 questões UEL/AMP + blocos extras de Cirurgia e Clínica.</p>
+          </div>
+          <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">Dia de Simulado</span>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">Domingo</span>
+            <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Revisão Leve &amp; Flashcards 360 (3h)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Análise de erros da semana + até 3 Flashcards 360 por ponto de dificuldade.</p>
+          </div>
+          <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">Descanso / Leve</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DESEMPENHO & GUIA ==================== -->
+    <section id="tab-desempenho" class="tab-panel space-y-5">
+      <!-- Summary KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] font-bold uppercase text-slate-500">Progresso Geral</p>
+          <p id="desProgress" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">0%</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] font-bold uppercase text-slate-500">Questões Feitas</p>
+          <p id="desQts" class="text-xl font-extrabold text-slate-900 dark:text-white mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] font-bold uppercase text-slate-500">Meta Total</p>
+          <p class="text-xl font-extrabold text-slate-900 dark:text-white mt-1">8.300</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] font-bold uppercase text-slate-500">Taxa de Acerto</p>
+          <p id="desAcc" class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">0%</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] font-bold uppercase text-slate-500">Revisões Pendentes</p>
+          <p id="desPending" class="text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] font-bold uppercase text-slate-500">Dívida Total</p>
+          <p id="desDivida" class="text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Desempenho por Grande Área + Chart -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i> Desempenho por Grande Área
+          </h3>
+          <div id="areaProgressList" class="space-y-3">
+            <!-- JS -->
+          </div>
+        </div>
+
+        <div class="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+            <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-600"></i> Questões: Meta vs. Realizadas por Grande Área
+          </h3>
+          <div class="h-72">
+            <canvas id="chartAreas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Radar de Custo-Benefício + Central de Caderno de Erros -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+          <div class="px-4 py-3 bg-rose-600 text-white text-xs font-bold flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="crosshair" class="w-4 h-4"></i> Radar de Custo-Benefício (Peso &ge; 4 e Acerto &lt; 90%)</span>
+            <span id="radarCount" class="px-2 py-0.5 rounded-full bg-white/20">0 alvos</span>
+          </div>
+          <div id="radarList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[340px] overflow-y-auto">
+            <!-- JS -->
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col">
+          <div class="px-4 py-3 bg-slate-900 text-white text-xs font-bold flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4 text-indigo-400"></i> Central de Caderno de Erros</span>
+            <input id="errorSearch" type="text" oninput="renderDesempenho()" placeholder="Buscar anotação..." class="px-2 py-1 rounded text-[11px] bg-slate-800 border border-slate-700 text-white focus:outline-none" />
+          </div>
+          <div id="errorNotebookList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[340px] overflow-y-auto p-3 space-y-2.5">
+            <!-- JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Protocolo MECOF & Base Neurocientífica -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
+          <h4 class="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5"><i data-lucide="calendar-check" class="w-4 h-4 text-emerald-600"></i> Rotina Semanal Recomendada</h4>
+          <p><strong>Seg a Sex (1h/dia):</strong> Estudo ativo reverso (questões primeiro) focado em temas Essenciais + aula indicada.</p>
+          <p><strong>Sábado (3h/dia):</strong> Bateria mista de 60–80 questões UEL/AMP + revisão espaçada + blocos extras de Cirurgia/Clínica.</p>
+          <p><strong>Domingo (3h/dia):</strong> Análise de erros da semana + criação de até 3 Flashcards 360 por ponto de dificuldade.</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
+          <h4 class="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5"><i data-lucide="brain-circuit" class="w-4 h-4 text-indigo-600"></i> Base Neurocientífica</h4>
+          <p><strong>1ª Revisão (+1 dia):</strong> Curva de Ebbinghaus — interrompe a queda abrupta de retenção.</p>
+          <p><strong>2ª Revisão (+7 dias):</strong> Consolidação Sináptica — reativa o circuito hipocampo-neocórtex.</p>
+          <p><strong>3ª Revisão (+30 dias):</strong> Memória de Longo Prazo — reduz a carga cognitiva durante a prova.</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
+          <h4 class="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-blue-600"></i> Protocolo MECOF — UEL</h4>
+          <p><strong>1. Priorização:</strong> P1 Crítica &gt; P1 Altíssima (foco Cirurgia &gt; Clínica).</p>
+          <p><strong>2. Questões Antes da Teoria:</strong> 15–20 questões antes de ler o resumo.</p>
+          <p><strong>3. Caderno de Erros Ativo:</strong> Registre a armadilha exata da banca.</p>
+          <p><strong>4. Regra de Corte (&ge;90%):</strong> Abaixo de 90% entra em <em>Reforço &lt;90%</em>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: REVISÃO NÚCLEO ==================== -->
+    <section id="tab-revisao" class="tab-panel space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase text-slate-500 flex items-center gap-1"><i data-lucide="flame" class="w-3.5 h-3.5 text-orange-500"></i> Ofensiva</span>
+          <p id="revStreak" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">18 dias</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase text-slate-500 flex items-center gap-1"><i data-lucide="shield" class="w-3.5 h-3.5 text-blue-500"></i> Escudos</span>
+          <p id="revShields" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">5 / 5</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase text-slate-500">Temas Ativos</span>
+          <p id="revActiveCount" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase text-slate-500">Desempenho vs. Meta 90%</span>
+          <p id="revAvgAcc" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">0%</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Fila Inteligente de Revisões</h3>
+          <div class="flex flex-wrap gap-2">
+            <input id="revSearch" type="text" oninput="renderRevisao()" placeholder="Buscar tópico ou área..." class="px-3 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+            <select id="revAreaFilter" onchange="renderRevisao()" class="px-2.5 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="TODAS">Todas as Áreas</option>
+              <option value="Clínica Médica">Clínica Médica</option>
+              <option value="Cirurgia Geral">Cirurgia Geral</option>
+              <option value="Pediatria">Pediatria</option>
+              <option value="Ginecologia e Obstetrícia">Ginecologia e Obstetrícia</option>
+              <option value="Medicina Preventiva">Medicina Preventiva</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th class="py-3 px-4">Tópico UEL / Área</th>
+                <th class="py-3 px-3 text-center">Peso</th>
+                <th class="py-3 px-3 text-center">Status</th>
+                <th class="py-3 px-3 text-center">% Acerto</th>
+                <th class="py-3 px-3 text-center">Questões</th>
+                <th class="py-3 px-3 text-center">Próx. Revisão</th>
+                <th class="py-3 px-4 text-right">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="revTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <!-- JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: FLASHCARDS 360 ==================== -->
+    <section id="tab-flashcards" class="tab-panel space-y-5">
+      <!-- Flashcard Stats -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <div><span class="text-slate-500">Total:</span> <strong id="fcTotal" class="text-slate-900 dark:text-white">0</strong></div>
+          <div><span class="text-emerald-600 font-semibold">Dominados:</span> <strong id="fcDom">0</strong></div>
+          <div><span class="text-amber-600 font-semibold">Em Revisão:</span> <strong id="fcRev">0</strong></div>
+          <div><span class="text-rose-600 font-semibold">Reforçar:</span> <strong id="fcRef">0</strong></div>
+          <div><span class="text-indigo-600 font-semibold">% Domínio:</span> <strong id="fcPct">0%</strong></div>
+        </div>
+        <button onclick="openFlashcardModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          <i data-lucide="plus" class="w-4 h-4"></i> Novo Flashcard
+        </button>
+      </div>
+
+      <!-- Interactive Study Card -->
+      <div class="max-w-2xl mx-auto">
+        <div id="fcStudyCard" class="flip-card cursor-pointer" onclick="flipCurrentCard()">
+          <div class="flip-card-inner min-h-[240px]">
+            <!-- Front -->
+            <div class="flip-front bg-white dark:bg-slate-900 rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 shadow-lg p-6 flex flex-col justify-between min-h-[240px]">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span id="fcCardArea" class="px-2 py-0.5 rounded-full font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">Área</span>
+                <span id="fcCardMeta" class="text-slate-500 font-semibold">Card 1/1</span>
+              </div>
+              <div class="py-6 text-center">
+                <p id="fcCardPoint" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Ponto de Dificuldade</p>
+                <p id="fcCardFront" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed">Pergunta</p>
+              </div>
+              <p class="text-center text-[11px] text-slate-400">Clique no cartão para ver a resposta</p>
+            </div>
+            <!-- Back -->
+            <div class="flip-back bg-slate-900 text-white rounded-2xl border-2 border-indigo-500 shadow-lg p-6 flex flex-col justify-between min-h-[240px]">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="px-2 py-0.5 rounded-full font-bold bg-indigo-500/30 text-indigo-200">Verso / Conduta UEL-AMP</span>
+                <span id="fcCardStatus" class="font-bold text-emerald-300">Status</span>
+              </div>
+              <p id="fcCardBack" class="text-sm sm:text-base font-medium leading-relaxed text-center py-4">Resposta</p>
+              <p class="text-center text-[11px] text-slate-400">Avalie seu domínio abaixo</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flashcard Controls -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button onclick="prevCard()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700">← Anterior</button>
+            <button onclick="nextCard()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700">Próximo →</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="rateCard('Reforçar')" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-900/50 dark:text-rose-300">Reforçar</button>
+            <button onclick="rateCard('Em Revisão')" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/50 dark:text-amber-300">Em Revisão</button>
+            <button onclick="rateCard('Dominado')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300">Dominado</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flashcards Table -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+        <div class="px-4 py-3 bg-slate-900 text-white text-xs font-bold">Banco de Flashcards 360</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th class="py-2.5 px-4">Área / Tópico</th>
+                <th class="py-2.5 px-3">Ponto de Dificuldade</th>
+                <th class="py-2.5 px-3">Frente (Pergunta)</th>
+                <th class="py-2.5 px-3 text-center">Domínio</th>
+                <th class="py-2.5 px-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="fcTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <!-- JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: PROVAS & SIMULADOS ==================== -->
+    <section id="tab-simulados" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+          <div class="px-4 py-3 bg-slate-900 text-white text-xs font-bold flex items-center justify-between">
+            <span>Controle de Provas &amp; Simulados — Rumo aos 90% na UEL</span>
+            <button onclick="addSimuladoRow()" class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-[11px]">+ Adicionar</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th class="py-2.5 px-3">Prova / Banca</th>
+                  <th class="py-2.5 px-2 text-center">Ano</th>
+                  <th class="py-2.5 px-2 text-center">Questões</th>
+                  <th class="py-2.5 px-2 text-center">Acertos</th>
+                  <th class="py-2.5 px-2 text-center">% Acerto</th>
+                  <th class="py-2.5 px-2 text-center">Dif. p/ 90%</th>
+                </tr>
+              </thead>
+              <tbody id="simTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                <!-- JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <h3 class="text-xs font-extrabold uppercase text-slate-600 dark:text-slate-300 mb-3">Evolução de Desempenho vs. Meta UEL (90%)</h3>
+          <div class="h-72">
+            <canvas id="chartSimulados"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup & Reset Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-5">
+        <!-- Sincronização com Google Sheets (Apps Script) -->
+        <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="cloud" class="w-4 h-4 text-indigo-600"></i>
+              Sincronização com Google Sheets (Apps Script)
+            </h3>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+              <input id="gsAutoSync" type="checkbox" onchange="saveSheetsConfig()" class="rounded text-indigo-600 focus:ring-indigo-500" />
+              <span>Auto-enviar ao salvar</span>
+            </label>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            A URL do seu App da Web já está salva por padrão. Use os botões abaixo para enviar ou baixar seus dados da planilha automaticamente.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="gsUrlInput" type="url" onchange="saveSheetsConfig()" placeholder="https://script.google.com/macros/s/.../exec"
+              class="flex-1 px-3.5 py-2.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button onclick="pushToGoogleSheets()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition whitespace-nowrap">
+              <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+              Enviar p/ Planilha
+            </button>
+            <button onclick="pullFromGoogleSheets()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 transition whitespace-nowrap">
+              <i data-lucide="cloud-download" class="w-4 h-4"></i>
+              Puxar da Planilha
+            </button>
+          </div>
+          <p id="gsStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2"></p>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
+            <i data-lucide="database" class="w-4 h-4 text-indigo-600"></i> Gerenciamento de Dados &amp; Backup
+          </h3>
+          <p class="text-xs text-slate-500 mb-3">Todos os seus dados são salvos automaticamente no navegador. Exporte backups periódicos em JSON.</p>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="exportBackupJSON()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">
+              <i data-lucide="download" class="w-4 h-4"></i> Exportar Backup (.JSON)
+            </button>
+            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i> Importar Backup (.JSON)
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== MODAL: TÓPICO / REGISTRAR REVISÃO ===================== -->
+  <div id="topicModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="topicModalTitle" class="text-sm font-extrabold">Editar Tópico / Registrar Questões</h3>
+        <button onclick="closeTopicModal()" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveTopicForm(event)" class="p-5 space-y-3 text-xs">
+        <input type="hidden" id="tId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1">Semana</label>
+            <input id="tSemana" type="number" min="1" max="30" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Dia da Semana</label>
+            <select id="tDia" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+              <option>Segunda-feira</option>
+              <option>Terça-feira</option>
+              <option>Quarta-feira</option>
+              <option>Quinta-feira</option>
+              <option>Sexta-feira</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Grande Área</label>
+          <select id="tArea" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <option>Clínica Médica</option>
+            <option>Cirurgia Geral</option>
+            <option>Pediatria</option>
+            <option>Ginecologia e Obstetrícia</option>
+            <option>Medicina Preventiva</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Tópico UEL *</label>
+          <input id="tNome" required type="text" placeholder="Ex: Trauma Abdominal" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold mb-1">Peso (1-5)</label>
+            <input id="tPeso" type="number" min="1" max="5" value="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Foco</label>
+            <select id="tFoco" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+              <option>Essencial</option>
+              <option>Opcional</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Aula</label>
+            <select id="tAula" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+              <option>DNA</option>
+              <option>Aprofundamento</option>
+              <option>Flash</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold mb-1">Questões Feitas</label>
+            <input id="tQts" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Acertos</label>
+            <input id="tAcertos" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Meta Questões</label>
+            <input id="tMeta" type="number" min="0" value="60" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Caderno de Erros / Armadilha da Banca</label>
+          <textarea id="tErros" rows="3" placeholder="Ex: Atenção aos critérios de indicação cirúrgica..." class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeTopicModal()" class="px-4 py-2 rounded-lg font-semibold border border-slate-300 dark:border-slate-700">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-lg font-bold bg-indigo-600 hover:bg-indigo-700 text-white">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: NOVO FLASHCARD ===================== -->
+  <div id="fcModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Novo Flashcard 360</h3>
+        <button onclick="closeFlashcardModal()" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveFlashcardForm(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold mb-1">Grande Área</label>
+          <select id="fcArea" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <option>Clínica Médica</option>
+            <option>Cirurgia Geral</option>
+            <option>Pediatria</option>
+            <option>Ginecologia e Obstetrícia</option>
+            <option>Medicina Preventiva</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Tópico UEL</label>
+          <input id="fcTopico" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Ponto de Dificuldade</label>
+          <input id="fcPonto" required type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Frente (Pergunta / Gatilho) *</label>
+          <textarea id="fcFrente" required rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Verso (Resposta / Conduta UEL-AMP) *</label>
+          <textarea id="fcVerso" required rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeFlashcardModal()" class="px-4 py-2 rounded-lg font-semibold border border-slate-300 dark:border-slate-700">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-lg font-bold bg-indigo-600 hover:bg-indigo-700 text-white">Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================== JAVASCRIPT ===================== -->
+  <script>
+    const STORAGE_KEY = 'super_planner_uel_v1';
+    const THEME_KEY = 'super_planner_uel_theme';
+    const GS_URL_KEY = 'super_planner_uel_gs_url';
+    const GS_AUTOSYNC_KEY = 'super_planner_uel_gs_autosync';
+    // URL do App da Web (/exec) salva por padrão no site:
+    const DEFAULT_GS_URL = 'https://script.google.com/macros/s/AKfycbxZ71LWrua1GLw45faSA8Jy35ogdhxJ5eQ9Hxx7UxEHdWdnAkIX4Nxdhdt9ms7btJzirg/exec';
+      'Pediatria': 1290,
+      'Ginecologia e Obstetrícia': 1340,
+      'Medicina Preventiva': 1290,
+      'Mista (5 Áreas)': 900,
+      'Simulado Real': 550
+    };
+
+    const SEED_STATE = {
+      topics: [
+        { id: 't1', semana: 1, dia: 'Segunda-feira', area: 'Cirurgia Geral', nome: 'Trauma: Atendimento Inicial (XABCDE) e Choque Hemorrágico', peso: 5, foco: 'Essencial', aula: 'DNA', qts: 132, acertos: 115, meta: 60, proxRev: '2026-12-20', erros: 'Prioridade: controle de hemorragia exsanguinante (X) antes de via aérea. Ácido tranexâmico até 3h do trauma (1g IV em 10 min + 1g em 8h).' },
+        { id: 't2', semana: 1, dia: 'Terça-feira', area: 'Clínica Médica', nome: 'Sepse e Choque Séptico (SSC 2026)', peso: 5, foco: 'Essencial', aula: 'DNA', qts: 118, acertos: 105, meta: 60, proxRev: '2026-12-29', erros: 'Meta de PAM >= 65 mmHg. Noradrenalina é 1ª escolha; associar vasopressina se dose crescente. 30 mL/kg cristaloide na hipoperfusão.' },
+        { id: 't3', semana: 1, dia: 'Quarta-feira', area: 'Pediatria', nome: 'PNI: Calendário Básico e Atualizações (VPC20, Polio VIP)', peso: 4, foco: 'Essencial', aula: 'DNA', qts: 90, acertos: 72, meta: 60, proxRev: '2026-12-27', erros: 'Atualização Polio: esquema totalmente inativado (VIP).' },
+        { id: 't4', semana: 1, dia: 'Quinta-feira', area: 'Ginecologia e Obstetrícia', nome: 'Pré-Natal de Risco Habitual e Modificações Gravídicas', peso: 4, foco: 'Essencial', aula: 'DNA', qts: 70, acertos: 56, meta: 60, proxRev: '2027-01-05', erros: 'dTpa a partir da 20ª semana em TODA gestação. Ferro elementar 40 mg/dia.' },
+        { id: 't5', semana: 1, dia: 'Sexta-feira', area: 'Medicina Preventiva', nome: 'Leis Orgânicas do SUS (8.080/90 e 8.142/90) e Princípios', peso: 4, foco: 'Essencial', aula: 'DNA', qts: 72, acertos: 60, meta: 60, proxRev: '2027-01-05', erros: 'Participação popular e transferências fundo a fundo = Lei 8.142/90.' },
+        { id: 't6', semana: 2, dia: 'Segunda-feira', area: 'Cirurgia Geral', nome: 'Trauma Abdominal (Contuso, Penetrante, FAST e Controle de Danos)', peso: 5, foco: 'Essencial', aula: 'Aprofundamento', qts: 65, acertos: 51, meta: 60, proxRev: '2026-12-28', erros: 'Manobra de Cattell-Braasch (rotação visceral direita) vs Mattox (esquerda). Lesão de uretra em fratura em livro aberto = bulbar.' },
+        { id: 't7', semana: 2, dia: 'Terça-feira', area: 'Clínica Médica', nome: 'Síndromes Coronarianas Agudas e 5ª Definição de IAM (2026)', peso: 5, foco: 'Essencial', aula: 'DNA', qts: 80, acertos: 68, meta: 60, proxRev: '2026-12-29', erros: 'Padrão Wellens vs Winter. MINOCA: IAM sem obstrução >= 50% na angiografia.' },
+        { id: 't8', semana: 2, dia: 'Quarta-feira', area: 'Ginecologia e Obstetrícia', nome: 'Assistência ao Parto e Puerpério', peso: 4, foco: 'Essencial', aula: 'Aprofundamento', qts: 60, acertos: 47, meta: 60, proxRev: '2026-12-24', erros: 'Distócia de ombro: McRoberts + Rubin I (nunca Kristeller). Prevenção HPP: ocitocina 10 UI IM no 3º período.' },
+        { id: 't9', semana: 2, dia: 'Quinta-feira', area: 'Clínica Médica', nome: 'Arritmias Cardíacas (TSV, FA) e ACLS / PCR (incluindo gestante)', peso: 5, foco: 'Essencial', aula: 'DNA', qts: 74, acertos: 55, meta: 60, proxRev: '2026-12-27', erros: 'Gestante em PCR: deslocamento uterino para a esquerda e cesárea perimortem em 4-5 min.' }
+      ],
+      flashcards: [
+        { id: 'f1', area: 'Clínica Médica', topico: 'Sepse e Choque Séptico', ponto: 'Critérios e Metas SSC 2026', frente: 'Qual a meta de PAM e o vasopressor de 1ª escolha no choque séptico?', verso: 'PAM >= 65 mmHg; Noradrenalina (1ª escolha), associar vasopressina se dose crescente.', status: 'Dominado' },
+        { id: 'f2', area: 'Clínica Médica', topico: 'Sepse e Choque Séptico', ponto: 'Ressuscitação Volêmica', frente: 'Qual o volume inicial de cristaloide na hipoperfusão induzida por sepse?', verso: '30 mL/kg nas primeiras 3h (Ringer Lactato preferencialmente), guiado por resposta a volume.', status: 'Em Revisão' },
+        { id: 'f3', area: 'Cirurgia Geral', topico: 'Trauma (XABCDE)', ponto: 'Ácido Tranexâmico (CRASH-2)', frente: 'Qual a janela de tempo e dose do ácido tranexâmico no trauma hemorrágico?', verso: 'Até 3 horas do trauma: 1g IV em 10 min + 1g IV em 8h.', status: 'Dominado' },
+        { id: 'f4', area: 'Ginecologia e Obstetrícia', topico: 'Assistência ao Parto', ponto: 'Distócia de Ombro', frente: 'Qual a sequência inicial de manobras na distócia de ombro?', verso: 'McRoberts (hiperflexão das coxas) + Pressão suprapúbica (Rubin I). Nunca fazer Kristeller!', status: 'Dominado' },
+        { id: 'f5', area: 'Ginecologia e Obstetrícia', topico: 'Assistência ao Parto', ponto: 'Fases do Trabalho de Parto', frente: 'Quando iniciar o partograma na fase ativa do trabalho de parto?', verso: 'Dilatação cervical >= 5-6 cm com contrações regulares e efetivas.', status: 'Reforçar' },
+        { id: 'f6', area: 'Ginecologia e Obstetrícia', topico: 'Pré-Natal', ponto: 'Vacinação na Gestante', frente: 'Quando aplicar a dTpa na gestante e qual sua principal finalidade?', verso: 'A partir da 20ª semana em TODA gestação, visando proteção passiva do RN contra coqueluche.', status: 'Em Revisão' }
+      ],
+      simulados: [
+        { id: 's1', nome: 'UEL (Prova na Íntegra)', ano: 2023, qts: 100, acertos: 78 },
+        { id: 's2', nome: 'UEL (Prova na Íntegra)', ano: 2024, qts: 100, acertos: 81 },
+        { id: 's3', nome: 'UEL (Prova na Íntegra)', ano: 2025, qts: 100, acertos: 84 },
+        { id: 's4', nome: 'AMP (Banca Paranaense)', ano: 2024, qts: 100, acertos: 79 },
+        { id: 's5', nome: 'Simulado Geral 1', ano: 2026, qts: 100, acertos: 86 }
+      ]
+    };
+
+    let state = JSON.parse(JSON.stringify(SEED_STATE));
+    let fcIndex = 0;
+    let chartAreas = null;
+    let chartSim = null;
+
+    // Timer State
+    let timerMode = 'study'; // study (50m) | break (10m)
+    let timerSeconds = 50 * 60;
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = JSON.parse(raw);
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const el = document.getElementById('saveIndicator');
+        if (el) {
+          el.innerHTML = `<i data-lucide="check-circle-2" class="w-3 h-3"></i><span>Salvo às ${new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}</span>`;
+          lucide.createIcons({ nodes: [el] });
+        }
+        if (localStorage.getItem(GS_AUTOSYNC_KEY) === '1' && (localStorage.getItem(GS_URL_KEY) || DEFAULT_GS_URL)) {
+          pushToGoogleSheets(true);
+        }
+      } catch (e) {}
+    }
+
+    // ===================== GOOGLE SHEETS SYNC (APPS SCRIPT) =====================
+    function loadSheetsConfig() {
+      const urlEl = document.getElementById('gsUrlInput');
+      const autoEl = document.getElementById('gsAutoSync');
+      const savedUrl = localStorage.getItem(GS_URL_KEY) || '';
+      const finalUrl = savedUrl || DEFAULT_GS_URL;
+      if (urlEl) urlEl.value = finalUrl;
+      if (finalUrl && !savedUrl) localStorage.setItem(GS_URL_KEY, finalUrl);
+      if (autoEl) autoEl.checked = localStorage.getItem(GS_AUTOSYNC_KEY) === '1';
+    }
+
+    function saveSheetsConfig() {
+      const url = (document.getElementById('gsUrlInput').value || '').trim();
+      const auto = document.getElementById('gsAutoSync').checked;
+      localStorage.setItem(GS_URL_KEY, url);
+      localStorage.setItem(GS_AUTOSYNC_KEY, auto ? '1' : '0');
+    }
+
+    async function pushToGoogleSheets(silent = false) {
+      saveSheetsConfig();
+      const url = localStorage.getItem(GS_URL_KEY) || DEFAULT_GS_URL;
+      const statusEl = document.getElementById('gsStatusText');
+      if (!url || !url.includes('/exec')) {
+        if (!silent) showToast('Cole uma URL válida do Apps Script (terminada em /exec).', 'error');
+        return;
+      }
+      try {
+        if (statusEl) statusEl.textContent = 'Enviando dados para a planilha...';
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(state)
+        });
+        if (statusEl) statusEl.textContent = `Último envio: ${new Date().toLocaleTimeString('pt-BR')} (${state.topics.length} tópicos, ${state.flashcards.length} flashcards, ${state.simulados.length} simulados).`;
+        if (!silent) showToast('Dados enviados para o Google Sheets!', 'success');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Erro ao enviar para a planilha.';
+        if (!silent) showToast('Erro ao enviar para o Google Sheets.', 'error');
+      }
+    }
+
+    async function pullFromGoogleSheets() {
+      saveSheetsConfig();
+      const url = localStorage.getItem(GS_URL_KEY) || DEFAULT_GS_URL;
+      const statusEl = document.getElementById('gsStatusText');
+      if (!url || !url.includes('/exec')) {
+        showToast('Cole uma URL válida do Apps Script (terminada em /exec).', 'error');
+        return;
+      }
+      try {
+        if (statusEl) statusEl.textContent = 'Buscando dados da planilha...';
+        const res = await fetch(url, { method: 'GET' });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (Array.isArray(data.topics) && data.topics.length > 0) state.topics = data.topics;
+          if (Array.isArray(data.flashcards) && data.flashcards.length > 0) state.flashcards = data.flashcards;
+          if (Array.isArray(data.simulados) && data.simulados.length > 0) state.simulados = data.simulados;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderCronograma();
+          renderFlashcards();
+          renderRevisao();
+          renderSimulados();
+          if (statusEl) statusEl.textContent = `Sincronizado da planilha às ${new Date().toLocaleTimeString('pt-BR')}.`;
+          showToast('Dados atualizados a partir do Google Sheets!', 'success');
+        } else {
+          showToast('Resposta inválida da planilha.', 'error');
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Erro ao puxar dados. Verifique se a implantação está como "Qualquer pessoa".';
+        showToast('Erro ao puxar dados do Google Sheets.', 'error');
+      }
+    }
+
+    function resetTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      timerSeconds = timerMode === 'study' ? 50 * 60 : 10 * 60;
+      document.getElementById('btnTimerLabel').textContent = 'Iniciar';
+      updateTimerUI();
+    }
+
+    function switchTimerMode() {
+      timerMode = timerMode === 'study' ? 'break' : 'study';
+      document.getElementById('timerTitle').textContent = timerMode === 'study' ? 'Timer de Foco (Estudo 50m)' : 'Timer de Pausa (10m)';
+      document.getElementById('btnTimerSwitch').textContent = timerMode === 'study' ? 'Ir p/ Pausa' : 'Ir p/ Estudo';
+      resetTimer();
+    }
+
+    // ===================== CRONOGRAMA =====================
+    function changeWeek(delta) {
+      const sel = document.getElementById('weekSelector');
+      if (sel.value === 'TODAS') { sel.value = '1'; renderCronograma(); return; }
+      const n = Math.min(30, Math.max(1, parseInt(sel.value) + delta));
+      sel.value = String(n);
+      renderCronograma();
+    }
+
+    function calcPct(ac, qt) {
+      return qt > 0 ? (ac / qt) * 100 : 0;
+    }
+
+    function renderCronograma() {
+      const week = document.getElementById('weekSelector').value;
+      const foco = document.getElementById('filterFoco').value;
+      const aula = document.getElementById('filterAula').value;
+
+      const filtered = state.topics.filter(t => {
+        if (week !== 'TODAS' && String(t.semana) !== week) return false;
+        if (foco !== 'TODOS' && t.foco !== foco) return false;
+        if (aula !== 'TODOS' && t.aula !== aula) return false;
+        return true;
+      });
+
+      const weekQts = filtered.reduce((acc, t) => acc + (Number(t.qts) || 0), 0);
+      document.getElementById('kpiWeekQuestions').textContent = `${weekQts} / 370`;
+      document.getElementById('kpiWeekTopics').textContent = `${filtered.length} tópico(s) programado(s)`;
+      const doneCount = state.topics.filter(t => t.qts >= 20 && calcPct(t.acertos, t.qts) >= 90).length;
+      document.getElementById('kpiGeneralProgress').textContent = `${doneCount} / 110`;
+
+      // Due Reviews
+      const todayIso = new Date().toISOString().split('T')[0];
+      const due = state.topics.filter(t => t.proxRev && t.proxRev <= todayIso);
+      document.getElementById('dueReviewsCount').textContent = due.length;
+      document.getElementById('badgePendingRev').textContent = due.length;
+      document.getElementById('dueReviewsList').innerHTML = due.length
+        ? due.map(t => `
+            <div class="bg-white dark:bg-slate-900 rounded-xl p-3 border border-amber-200 dark:border-amber-800/70 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between text-[10px]">
+                  <span class="font-bold text-indigo-600 dark:text-indigo-400">${t.area}</span>
+                  <span class="text-rose-600 font-bold">Próx: ${t.proxRev.split('-').reverse().join('/')}</span>
+                </div>
+                <p class="text-xs font-bold text-slate-900 dark:text-white mt-1 line-clamp-2">${t.nome}</p>
+              </div>
+              <button onclick="openTopicModal('${t.id}')" class="w-full py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">Registrar Revisão</button>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-amber-800 dark:text-amber-300 col-span-full">Nenhuma revisão atrasada para hoje! Ótimo trabalho.</p>`;
+
+      // Days grid
+      const days = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira'];
+      document.getElementById('weeklyGrid').innerHTML = days.map(day => {
+        const items = filtered.filter(t => t.dia === day);
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 space-y-3 shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${day}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">1h</span>
+            </div>
+            <div class="space-y-2.5">
+              ${items.length ? items.map(t => {
+                const pct = calcPct(t.acertos, t.qts);
+                const badgeCls = pct >= 90 ? 'bg-emerald-100 text-emerald-700' : pct >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+                return `
+                  <div class="rounded-xl border border-slate-200 dark:border-slate-700/80 p-3 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
+                    <div class="flex items-center justify-between gap-1 text-[10px]">
+                      <span class="font-bold text-indigo-700 dark:text-indigo-400 truncate">${t.area}</span>
+                      <span class="font-bold px-1.5 py-0.5 rounded ${badgeCls}">${pct.toFixed(1)}%</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-900 dark:text-white leading-snug">${t.nome}</p>
+                    <div class="flex flex-wrap gap-1 text-[10px]">
+                      <span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-semibold">${t.foco}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-semibold">${t.aula}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600">Peso ${t.peso}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 flex items-center justify-between">
+                      <span>Qts: <strong>${t.qts}/${t.meta}</strong></span>
+                      <button onclick="openTopicModal('${t.id}')" class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">Editar</button>
+                    </div>
+                  </div>
+                `;
+              }).join('') : `<p class="text-[11px] text-slate-400 py-4 text-center">Livre</p>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ===================== DESEMPENHO & GUIA =====================
+    function renderDesempenho() {
+      const totalQts = state.topics.reduce((s, t) => s + (Number(t.qts) || 0), 0);
+      const totalAc = state.topics.reduce((s, t) => s + (Number(t.acertos) || 0), 0);
+      const avgAcc = calcPct(totalAc, totalQts);
+      const totalDivida = Math.max(0, 8300 - totalQts);
+      const todayIso = new Date().toISOString().split('T')[0];
+      const pending = state.topics.filter(t => t.proxRev && t.proxRev <= todayIso).length;
+
+      document.getElementById('desProgress').textContent = `${((totalQts / 8300) * 100).toFixed(1)}%`;
+      document.getElementById('desQts').textContent = totalQts.toLocaleString('pt-BR');
+      document.getElementById('desAcc').textContent = `${avgAcc.toFixed(1)}%`;
+      document.getElementById('desPending').textContent = pending;
+      document.getElementById('desDivida').textContent = totalDivida.toLocaleString('pt-BR');
+
+      const areas = Object.keys(AREA_METAS);
+      const areaQts = [];
+      const areaMetas = [];
+
+      document.getElementById('areaProgressList').innerHTML = areas.map(a => {
+        const sub = state.topics.filter(t => t.area === a);
+        const q = sub.reduce((s, t) => s + (Number(t.qts) || 0), 0);
+        const ac = sub.reduce((s, t) => s + (Number(t.acertos) || 0), 0);
+        const meta = AREA_METAS[a];
+        const pct = calcPct(ac, q);
+        areaQts.push(q);
+        areaMetas.push(meta);
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-bold text-slate-800 dark:text-slate-100">${a}</span>
+              <span class="font-bold text-slate-600 dark:text-slate-300">${q} / ${meta} (${pct.toFixed(1)}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-2 rounded-full ${pct >= 90 ? 'bg-emerald-500' : pct >= 80 ? 'bg-amber-500' : 'bg-indigo-600'}" style="width:${Math.min(100, (q / meta) * 100)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Chart
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#334155';
+      const ctx = document.getElementById('chartAreas');
+      if (chartAreas) chartAreas.destroy();
+      chartAreas = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: areas,
+          datasets: [
+            { label: 'Meta de Questões', data: areaMetas, backgroundColor: '#94a3b8', borderRadius: 5 },
+            { label: 'Questões Feitas', data: areaQts, backgroundColor: '#4f46e5', borderRadius: 5 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.2)' } },
+            y: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+
+      // Radar de Custo-Benefício
+      const radar = state.topics.filter(t => t.peso >= 4 && calcPct(t.acertos, t.qts) < 90);
+      document.getElementById('radarCount').textContent = `${radar.length} alvos`;
+      document.getElementById('radarList').innerHTML = radar.map(t => `
+        <div class="p-3 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">${t.area} • Peso ${t.peso}</div>
+            <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${t.nome}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-extrabold text-rose-600">${calcPct(t.acertos, t.qts).toFixed(1)}%</span>
+            <button onclick="openTopicModal('${t.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Registrar</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Caderno de Erros
+      const eq = (document.getElementById('errorSearch').value || '').toLowerCase();
+      const errs = state.topics.filter(t => t.erros && (`${t.nome} ${t.area} ${t.erros}`.toLowerCase().includes(eq)));
+      document.getElementById('errorNotebookList').innerHTML = errs.map(t => `
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 bg-slate-50 dark:bg-slate-800/50">
+          <div class="flex items-center justify-between text-[10px] font-bold text-indigo-600 dark:text-indigo-400 mb-1">
+            <span>${t.area} • Sem. ${t.semana}</span>
+            <button onclick="openTopicModal('${t.id}')" class="hover:underline">Editar</button>
+          </div>
+          <p class="text-xs font-bold text-slate-900 dark:text-white">${t.nome}</p>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1 whitespace-pre-line">${t.erros}</p>
+        </div>
+      `).join('');
+    }
+
+    // ===================== REVISÃO NÚCLEO =====================
+    function renderRevisao() {
+      const q = (document.getElementById('revSearch').value || '').toLowerCase();
+      const area = document.getElementById('revAreaFilter').value;
+      const list = state.topics.filter(t => {
+        if (area !== 'TODAS' && t.area !== area) return false;
+        if (q && !`${t.nome} ${t.area}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const totalQ = state.topics.reduce((s, t) => s + (Number(t.qts) || 0), 0);
+      const totalA = state.topics.reduce((s, t) => s + (Number(t.acertos) || 0), 0);
+      document.getElementById('revActiveCount').textContent = state.topics.length;
+      document.getElementById('revAvgAcc').textContent = `${calcPct(totalA, totalQ).toFixed(1)}%`;
+
+      document.getElementById('revTableBody').innerHTML = list.map(t => {
+        const pct = calcPct(t.acertos, t.qts);
+        const stBadge = pct >= 90
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Dominado</span>`
+          : pct >= 80
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Em Andamento</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Reforço &lt;90%</span>`;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-2.5 px-4">
+              <div class="font-bold text-slate-900 dark:text-white">${t.nome}</div>
+              <div class="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">${t.area}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center font-bold">${t.peso}</td>
+            <td class="py-2.5 px-3 text-center">${stBadge}</td>
+            <td class="py-2.5 px-3 text-center font-extrabold ${pct >= 90 ? 'text-emerald-600' : pct >= 80 ? 'text-amber-600' : 'text-rose-600'}">${pct.toFixed(1)}%</td>
+            <td class="py-2.5 px-3 text-center">${t.acertos} / ${t.qts}</td>
+            <td class="py-2.5 px-3 text-center text-slate-500">${t.proxRev ? t.proxRev.split('-').reverse().join('/') : '—'}</td>
+            <td class="py-2.5 px-4 text-right">
+              <button onclick="openTopicModal('${t.id}')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">+ Revisar</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ===================== FLASHCARDS 360 =====================
+    function renderFlashcards() {
+      const fcs = state.flashcards;
+      const dom = fcs.filter(f => f.status === 'Dominado').length;
+      const rev = fcs.filter(f => f.status === 'Em Revisão').length;
+      const ref = fcs.filter(f => f.status === 'Reforçar').length;
+      document.getElementById('fcTotal').textContent = fcs.length;
+      document.getElementById('fcDom').textContent = dom;
+      document.getElementById('fcRev').textContent = rev;
+      document.getElementById('fcRef').textContent = ref;
+      document.getElementById('fcPct').textContent = fcs.length ? `${((dom / fcs.length) * 100).toFixed(1)}%` : '0%';
+
+      if (fcs.length > 0) {
+        fcIndex = Math.max(0, Math.min(fcIndex, fcs.length - 1));
+        const c = fcs[fcIndex];
+        document.getElementById('fcStudyCard').classList.remove('flipped');
+        document.getElementById('fcCardArea').textContent = c.area;
+        document.getElementById('fcCardMeta').textContent = `Card ${fcIndex + 1} / ${fcs.length}`;
+        document.getElementById('fcCardPoint').textContent = `${c.topico} • ${c.ponto}`;
+        document.getElementById('fcCardFront').textContent = c.frente;
+        document.getElementById('fcCardBack').textContent = c.verso;
+        document.getElementById('fcCardStatus').textContent = c.status;
+      }
+
+      document.getElementById('fcTableBody').innerHTML = fcs.map((c, i) => {
+        const cls = c.status === 'Dominado' ? 'bg-emerald-100 text-emerald-700' : c.status === 'Em Revisão' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-2.5 px-4"><div class="font-bold">${c.topico}</div><div class="text-[10px] text-indigo-600">${c.area}</div></td>
+            <td class="py-2.5 px-3">${c.ponto}</td>
+            <td class="py-2.5 px-3 max-w-xs truncate">${c.frente}</td>
+            <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cls}">${c.status}</span></td>
+            <td class="py-2.5 px-3 text-right">
+              <button onclick="fcIndex=${i}; renderFlashcards();" class="text-indigo-600 font-bold hover:underline mr-2">Estudar</button>
+              <button onclick="deleteCard('${c.id}')" class="text-rose-600 font-bold hover:underline">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function flipCurrentCard() {
+      document.getElementById('fcStudyCard').classList.toggle('flipped');
+    }
+    function nextCard() {
+      if (state.flashcards.length === 0) return;
+      fcIndex = (fcIndex + 1) % state.flashcards.length;
+      renderFlashcards();
+    }
+    function prevCard() {
+      if (state.flashcards.length === 0) return;
+      fcIndex = (fcIndex - 1 + state.flashcards.length) % state.flashcards.length;
+      renderFlashcards();
+    }
+    function rateCard(status) {
+      if (!state.flashcards[fcIndex]) return;
+      state.flashcards[fcIndex].status = status;
+      saveState();
+      showToast(`Flashcard marcado como "${status}"`, 'success');
+      nextCard();
+    }
+    function deleteCard(id) {
+      state.flashcards = state.flashcards.filter(f => f.id !== id);
+      saveState();
+      renderFlashcards();
+    }
+
+    // ===================== PROVAS & SIMULADOS =====================
+    function renderSimulados() {
+      document.getElementById('simTableBody').innerHTML = state.simulados.map((s, idx) => {
+        const pct = calcPct(s.acertos, s.qts);
+        const diff = pct - 90;
+        return `
+          <tr>
+            <td class="py-2 px-3"><input type="text" value="${s.nome}" onchange="updateSim(${idx},'nome',this.value)" class="w-full bg-transparent font-semibold focus:outline-none" /></td>
+            <td class="py-2 px-2 text-center"><input type="number" value="${s.ano}" onchange="updateSim(${idx},'ano',Number(this.value))" class="w-16 text-center bg-transparent focus:outline-none" /></td>
+            <td class="py-2 px-2 text-center"><input type="number" value="${s.qts}" onchange="updateSim(${idx},'qts',Number(this.value))" class="w-14 text-center bg-transparent focus:outline-none" /></td>
+            <td class="py-2 px-2 text-center"><input type="number" value="${s.acertos}" onchange="updateSim(${idx},'acertos',Number(this.value))" class="w-14 text-center font-bold text-indigo-600 bg-transparent focus:outline-none" /></td>
+            <td class="py-2 px-2 text-center font-bold">${pct.toFixed(1)}%</td>
+            <td class="py-2 px-2 text-center font-bold ${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${diff >= 0 ? '+' : ''}${diff.toFixed(1)}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#334155';
+      const ctx = document.getElementById('chartSimulados');
+      if (chartSim) chartSim.destroy();
+      chartSim = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: state.simulados.map(s => `${s.nome.split(' ')[0]} ${s.ano}`),
+          datasets: [
+            { label: '% Acerto', data: state.simulados.map(s => Number(calcPct(s.acertos, s.qts).toFixed(1))), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.12)', fill: true, tension: 0.3 },
+            { label: 'Meta UEL (90%)', data: state.simulados.map(() => 90), borderColor: '#e11d48', borderDash: [6, 4], pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
+          scales: {
+            y: { min: 50, max: 100, ticks: { color: textColor, callback: v => v + '%' } },
+            x: { ticks: { color: textColor, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function updateSim(idx, key, val) {
+      state.simulados[idx][key] = val;
+      saveState();
+      renderSimulados();
+    }
+
+    function addSimuladoRow() {
+      state.simulados.push({ id: `s-${Date.now()}`, nome: 'Novo Simulado', ano: 2026, qts: 100, acertos: 80 });
+      saveState();
+      renderSimulados();
+    }
+
+    // ===================== MODALS =====================
+    function openTopicModal(id = null) {
+      const m = document.getElementById('topicModal');
+      if (id) {
+        const t = state.topics.find(x => x.id === id);
+        if (!t) return;
+        document.getElementById('topicModalTitle').textContent = 'Editar Tópico / Registrar Revisão';
+        document.getElementById('tId').value = t.id;
+        document.getElementById('tSemana').value = t.semana;
+        document.getElementById('tDia').value = t.dia;
+        document.getElementById('tArea').value = t.area;
+        document.getElementById('tNome').value = t.nome;
+        document.getElementById('tPeso').value = t.peso;
+        document.getElementById('tFoco').value = t.foco;
+        document.getElementById('tAula').value = t.aula;
+        document.getElementById('tQts').value = t.qts;
+        document.getElementById('tAcertos').value = t.acertos;
+        document.getElementById('tMeta').value = t.meta;
+        document.getElementById('tErros').value = t.erros || '';
+      } else {
+        document.getElementById('topicModalTitle').textContent = 'Novo Tópico';
+        document.getElementById('tId').value = '';
+        document.getElementById('tSemana').value = document.getElementById('weekSelector').value === 'TODAS' ? 1 : Number(document.getElementById('weekSelector').value);
+        document.getElementById('tNome').value = '';
+        document.getElementById('tQts').value = 0;
+        document.getElementById('tAcertos').value = 0;
+        document.getElementById('tErros').value = '';
+      }
+      m.classList.remove('hidden');
+    }
+    function closeTopicModal() { document.getElementById('topicModal').classList.add('hidden'); }
+
+    function saveTopicForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('tId').value;
+      const nextDate = new Date();
+      nextDate.setDate(nextDate.getDate() + 7);
+      const payload = {
+        id: id || `t-${Date.now()}`,
+        semana: Number(document.getElementById('tSemana').value),
+        dia: document.getElementById('tDia').value,
+        area: document.getElementById('tArea').value,
+        nome: document.getElementById('tNome').value.trim(),
+        peso: Number(document.getElementById('tPeso').value),
+        foco: document.getElementById('tFoco').value,
+        aula: document.getElementById('tAula').value,
+        qts: Number(document.getElementById('tQts').value),
+        acertos: Number(document.getElementById('tAcertos').value),
+        meta: Number(document.getElementById('tMeta').value),
+        proxRev: nextDate.toISOString().split('T')[0],
+        erros: document.getElementById('tErros').value.trim()
+      };
+      if (id) {
+        const idx = state.topics.findIndex(x => x.id === id);
+        if (idx !== -1) state.topics[idx] = payload;
+      } else {
+        state.topics.push(payload);
+      }
+      saveState();
+      closeTopicModal();
+      renderCronograma();
+      renderRevisao();
+      showToast('Tópico salvo com sucesso!', 'success');
+    }
+
+    function openFlashcardModal() { document.getElementById('fcModal').classList.remove('hidden'); }
+    function closeFlashcardModal() { document.getElementById('fcModal').classList.add('hidden'); }
+    function saveFlashcardForm(e) {
+      e.preventDefault();
+      state.flashcards.unshift({
+        id: `f-${Date.now()}`,
+        area: document.getElementById('fcArea').value,
+        topico: document.getElementById('fcTopico').value.trim(),
+        ponto: document.getElementById('fcPonto').value.trim(),
+        frente: document.getElementById('fcFrente').value.trim(),
+        verso: document.getElementById('fcVerso').value.trim(),
+        status: 'Em Revisão'
+      });
+      saveState();
+      closeFlashcardModal();
+      fcIndex = 0;
+      renderFlashcards();
+      showToast('Flashcard adicionado!', 'success');
+    }
+
+    // ===================== BACKUP JSON =====================
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_super_planner_uel_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!', 'success');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.topics && data.flashcards) {
+            state = data;
+            saveState();
+            renderCronograma();
+            renderFlashcards();
+            showToast('Backup importado com sucesso!', 'success');
+          }
+        } catch (err) {
+          showToast('Arquivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg ${type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`;
+      div.textContent = msg;
+      c.appendChild(div);
+      setTimeout(() => div.remove(), 3000);
+    }
+
+    window.onload = function () {
+      initTheme();
+      loadState();
+      loadSheetsConfig();
+      updateTimerUI();
+      renderCronograma();
+      renderFlashcards();
+      lucide.createIcons();
+      // Registro do Service Worker para PWA / GitHub Pages
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    };
+  </script>
+</body>
+</html>
